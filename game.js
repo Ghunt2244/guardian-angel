@@ -122,7 +122,7 @@ const MISSIONS = [
 ];
 const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
 const SAVEKEY = 'ac130rl-save-v1';
-const defMeta = () => ({ credits: 0, xp: 0, level: 1, owned: ['g25', 'g40', 'rkt'], wl: {}, up: {}, loadout: ['g25', 'g40', 'rkt'], best: 0, runs: 0 });
+const defMeta = () => ({ credits: 0, xp: 0, level: 1, owned: ['g25', 'g40', 'rkt'], wl: {}, up: {}, loadout: ['g25', 'g40', 'rkt'], best: 0, runs: 0, tk: 0, bc: 0, hk: 0, bk: 0, sv: 0, ach: {} });
 
 const SPEC = {
     sol: { hp: 20, speed: 34, turn: 7, arrive: 16, score: 100, size: 6 },
@@ -133,6 +133,22 @@ const SPEC = {
     aa: { hp: 25, speed: 0, turn: 0, arrive: 0, score: 450, size: 12, shoot: [4, 7, 6, 10, 0.4] },
     heli: { hp: 95, speed: 74, turn: 1.7, arrive: 0, score: 1100, size: 20, shoot: [5, 8, 6, 9, 0.5] },
 };
+
+// ---------- medals ----------
+const MEDALS = [
+    { id: 'k50', name: 'First Blood', txt: 'Destroy 50 enemies in total', f: (M) => M.tk, goal: 50, rew: 60 },
+    { id: 'k500', name: 'Night Shift', txt: 'Destroy 500 enemies in total', f: (M) => M.tk, goal: 500, rew: 250 },
+    { id: 'k2500', name: 'Guardian Angel', txt: 'Destroy 2500 enemies in total', f: (M) => M.tk, goal: 2500, rew: 900 },
+    { id: 'w5', name: 'Hold The Line', txt: 'Reach wave 5', f: (M) => M.best, goal: 5, rew: 120 },
+    { id: 'w10', name: 'Long Watch', txt: 'Reach wave 10', f: (M) => M.best, goal: 10, rew: 400 },
+    { id: 'w20', name: 'Unbroken', txt: 'Reach wave 20', f: (M) => M.best, goal: 20, rew: 1200 },
+    { id: 'c8', name: 'Chain Reaction', txt: 'Reach a x8 combo', f: (M) => M.bc, goal: 8, rew: 150 },
+    { id: 'c20', name: 'Rolling Thunder', txt: 'Reach a x20 combo', f: (M) => M.bc, goal: 20, rew: 500 },
+    { id: 'h5', name: 'Rotor Wash', txt: 'Shoot down 5 attack helicopters', f: (M) => M.hk, goal: 5, rew: 200 },
+    { id: 'b3', name: 'Giant Killer', txt: 'Destroy 3 armored bosses', f: (M) => M.bk, goal: 3, rew: 350 },
+    { id: 's10', name: 'Bring Them Home', txt: 'Extract 10 soldiers', f: (M) => M.sv, goal: 10, rew: 250 },
+    { id: 'r10', name: 'Regular', txt: 'Play 10 runs', f: (M) => M.runs, goal: 10, rew: 150 },
+];
 
 // ---------- perks ----------
 const PERKS = [
@@ -356,6 +372,7 @@ export function startGame(root) {
       <button type="button" class="ag-btn ag-snd" aria-label="Sound on or off">SND</button>
       <button type="button" class="ag-btn ag-vis" aria-label="Vision mode">WHT</button>
       <button type="button" class="ag-btn ag-fs" aria-label="Fullscreen">FULL</button>
+      <button type="button" class="ag-btn ag-pause" aria-label="Pause">PAUSE</button>
       <svg width="0" height="0" style="position:absolute"><defs><filter id="agf-blk" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="-1 0 0 0 1 0 -1 0 0 1 0 0 -1 0 1 0 0 0 1 0"/></filter><filter id="agf-red" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.33 0.33 0.33 0 0 0.33 0.33 0.33 0 0 0.33 0.33 0.33 0 0 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues="0 0.7 1 1 1"/><feFuncG type="table" tableValues="0 0 0.25 0.8 1"/><feFuncB type="table" tableValues="0 0 0 0.2 0.9"/></feComponentTransfer></filter><filter id="agf-day" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.33 0.33 0.33 0 0 0.33 0.33 0.33 0 0 0.33 0.33 0.33 0 0 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues="0.03 0.3 0.62 0.95"/><feFuncG type="table" tableValues="0.05 0.38 0.66 0.93"/><feFuncB type="table" tableValues="0.03 0.2 0.4 0.75"/></feComponentTransfer></filter></defs></svg>
       <div class="ag-weapons"></div>
       <div class="ag-lobby" hidden></div>
@@ -375,7 +392,7 @@ export function startGame(root) {
     const ctx = cv.getContext('2d');
     const hl = root.querySelector('.ag-hl'), hctx = hl.getContext('2d');
     const $ = (s) => root.querySelector(s);
-    const ui = { fs: $('.ag-fs'), weapons: $('.ag-weapons'), fire: $('.ag-fire'), stick: $('.ag-stick'), knob: $('.ag-knob'), overlay: $('.ag-overlay'), ptitle: $('.ag-ptitle'), pstats: $('.ag-pstats'), cards: $('.ag-cards'), lobby: $('.ag-lobby'), go: $('.ag-go'), go2: $('.ag-go2'), snap: $('.ag-snap'), zoom: $('.ag-zoombtn'), snd: $('.ag-snd'), vis: $('.ag-vis') };
+    const ui = { fs: $('.ag-fs'), pause: $('.ag-pause'), weapons: $('.ag-weapons'), fire: $('.ag-fire'), stick: $('.ag-stick'), knob: $('.ag-knob'), overlay: $('.ag-overlay'), ptitle: $('.ag-ptitle'), pstats: $('.ag-pstats'), cards: $('.ag-cards'), lobby: $('.ag-lobby'), go: $('.ag-go'), go2: $('.ag-go2'), snap: $('.ag-snap'), zoom: $('.ag-zoombtn'), snd: $('.ag-snd'), vis: $('.ag-vis') };
     const VIS = [['WHT', 'WHITE HOT', ''], ['BLK', 'BLACK HOT', 'url(#agf-blk)'], ['RED', 'RED HOT', 'url(#agf-red)'], ['NVG', 'NIGHT VISION', 'url(#agf-day)'], ['COL', 'THERMAL OFF (COLOR)', '']];
     let visI = 0;
     function setVis(i) { visI = i % VIS.length; cv.style.filter = VIS[visI][2]; S.color = VIS[visI][0] === 'COL'; spr.glow = S.color ? spr.gw : spr.g0; spr.eg = S.color ? spr.gn : spr.g0; ui.vis.textContent = VIS[visI][0]; ui.vis.title = VIS[visI][1]; M.vis = visI; try { saveMeta(); } catch (_) {} }
@@ -635,6 +652,7 @@ export function startGame(root) {
         world = genWorld(Math.floor(rnd() * 1e9), Math.floor(rnd() * 4));
         outerPat = ctx.createPattern(world.base, 'repeat'); bctx = world.base.getContext('2d');
         S.dirty = false; refreshFields();
+        if ((M.runs || 0) <= 1) { S.toasts = [{ txt: 'DRAG THE MAP TO AIM THE CAMERA', t: 5 }, { txt: 'HOLD FIRE TO SHOOT. TAP A WEAPON TO SWITCH', t: 5 }, { txt: 'PROTECT THE BASE. KILLS BUILD A COMBO', t: 5 }]; } else S.toasts = [];
         S.mode = 'play'; S.kills = 0; S.endT = 0; S.firing = false; S.shake = 0; S.banner = 2.4; S.waveT = 0;
         S.ents = []; S.proj = []; S.parts = []; S.bodies = []; S.wrecks = []; S.threats = []; S.fires = []; S.delayed = []; S.spawnQ = [];
         S.orbit = rnd() * TAU;
@@ -771,7 +789,7 @@ export function startGame(root) {
             return;
         }
         if (a.pushT > 0) a.pushT -= dt; else a.fightT = Math.max(0, a.fightT - dt);
-        if (Math.hypot(a.x - S.lz.x, a.y - S.lz.y) < 50) { a.saved = true; S.saved++; mprog('saved', 1); S.score += 500; S.rc += 60; S.rx += 20; sfx.pick(); return; }
+        if (Math.hypot(a.x - S.lz.x, a.y - S.lz.y) < 50) { a.saved = true; S.saved++; M.sv = (M.sv || 0) + 1; checkMedals(); mprog('saved', 1); S.score += 500; S.rc += 60; S.rx += 20; sfx.pick(); return; }
         moveAlong(a, S.fLZ, a.speed, dt, S.lz.x, S.lz.y);
         for (const b of S.allies) { if (b === a || b.dead || b.saved) continue; const dx = a.x - b.x, dy = a.y - b.y, d = Math.hypot(dx, dy); if (d < 9 && d > 0.01) { a.x += dx / d * 14 * dt; a.y += dy / d * 14 * dt; } }
     }
@@ -898,9 +916,18 @@ export function startGame(root) {
             }
         }
     }
+    function checkMedals() {
+        if (!M.ach) M.ach = {};
+        for (const m of MEDALS) {
+            if (M.ach[m.id] || m.f(M) < m.goal) continue;
+            M.ach[m.id] = 1; M.credits += m.rew; S.earnC += m.rew; saveMeta();
+            (S.toasts = S.toasts || []).push({ txt: 'MEDAL: ' + m.name.toUpperCase() + '  +' + m.rew, t: 4 });
+        }
+    }
     function kill(e) {
         e.dead = true; S.kills++; S.runKills++; S.score += SPEC[e.kind].score;
         S.killT = 0.6; S.cmb = (S.cmb || 0) + 1; S.cmbT = 3; S.score += Math.min(10, S.cmb) * 10;
+        M.tk = (M.tk || 0) + 1; M.bc = Math.max(M.bc || 0, S.cmb); if (e.kind === 'heli') M.hk = (M.hk || 0) + 1; if (e.kind === 'boss') { M.bk = (M.bk || 0) + 1; S.slow = 1.3; } checkMedals();
         mprog(e.kind === 'sol' ? 'sol' : 'veh', 1); if (e.kind === 'aa') mprog('aa', 1);
         { const r = REWARD[e.kind] || [5, 3]; S.rc += r[0]; S.rx += r[1]; }
         if (e.kind === 'sol') alertNear(e.x, e.y, 190);
@@ -1050,7 +1077,7 @@ export function startGame(root) {
         const need = xpNeed(M.level), L = ui.lobby; L.innerHTML = '';
         L.appendChild(el('div', 'lb-top', `<div class="lb-logo"><b>GUARDIAN ANGEL</b><span>GUNSHIP ROGUELIKE</span></div><div class="lb-prof"><div class="lb-badge">${M.level}</div><div class="lb-pi"><div class="lb-bar"><i style="width:${Math.min(100, M.xp / need * 100)}%"></i></div><small>LEVEL ${M.level}  ${M.xp}/${need} XP</small></div><div class="lb-cr"><em></em>${M.credits}</div></div>`));
         const main = el('div', 'lb-main'), nav = el('div', 'lb-nav'), pane = el('div', 'lb-pane');
-        for (const [id, nm] of [['play', 'PLAY'], ['loadout', 'LOADOUT'], ['arm', 'ARMORY'], ['up', 'UPGRADES'], ['daily', 'DAILY'], ['save', 'SETUP']]) { const t = el('button', 'lb-nb' + (lobTab === id ? ' is-on' : ''), nm); t.type = 'button'; t.onclick = () => { lobTab = id; renderLobby(); }; nav.appendChild(t); }
+        for (const [id, nm] of [['play', 'PLAY'], ['loadout', 'LOADOUT'], ['arm', 'ARMORY'], ['up', 'UPGRADES'], ['daily', 'DAILY'], ['medals', 'MEDALS'], ['save', 'SETUP']]) { const t = el('button', 'lb-nb' + (lobTab === id ? ' is-on' : ''), nm); t.type = 'button'; t.onclick = () => { lobTab = id; renderLobby(); }; nav.appendChild(t); }
         nav.appendChild(el('div', 'lb-ver', 'v3  ' + (storeOk ? 'auto-save on' : 'use SAVE code')));
         const cap = slotsOf();
         if (lobTab === 'play') {
@@ -1092,6 +1119,14 @@ export function startGame(root) {
                 const r = el('div', 'lb-row', `<span><b>${m.txt}</b><small>${pr} / ${m.goal}   reward ${m.rew} credits</small><div class="lb-bar" style="margin-top:5px"><i style="width:${pr / m.goal * 100}%"></i></div></span>`);
                 r.appendChild(mini(got ? 'CLAIMED' : done ? 'CLAIM ' + m.rew : 'IN PROGRESS', () => { dm.c.push(id); M.credits += m.rew; saveMeta(); renderLobby(); }, got || !done));
                 pane.appendChild(r);
+            }
+        } else if (lobTab === 'medals') {
+            const got = MEDALS.filter((m) => M.ach && M.ach[m.id]).length;
+            pane.appendChild(el('div', 'lb-h', 'MEDALS  ' + got + ' / ' + MEDALS.length));
+            pane.appendChild(el('div', 'lb-small', 'Medals pay credits the moment you earn them.'));
+            for (const m of MEDALS) {
+                const v = Math.min(m.goal, m.f(M) || 0), d = !!(M.ach && M.ach[m.id]);
+                pane.appendChild(el('div', 'lb-row' + (d ? '' : ' is-lock'), `<span><b>${d ? '\u2605 ' : ''}${m.name}</b><small>${m.txt}  |  ${d ? 'EARNED' : v + ' / ' + m.goal + '   reward ' + m.rew + ' credits'}</small><div class="lb-bar" style="margin-top:5px"><i style="width:${v / m.goal * 100}%"></i></div></span>`));
             }
         } else if (lobTab === 'up') {
             pane.appendChild(el('div', 'lb-h', 'UPGRADES'));
@@ -1149,6 +1184,7 @@ export function startGame(root) {
         saveMeta();
     }
     function endWave() {
+        M.best = Math.max(M.best || 0, S.wave); checkMedals();
         S.rc += 80 * S.wave; S.rx += 15 * S.wave; bank();
         const Pp = P();
         S.health = Math.min(Pp.hullMax, S.health + Pp.hullMax * 0.35);
@@ -1160,7 +1196,7 @@ export function startGame(root) {
         pickScreen('Wave bonus ' + bonus + '. Base repaired. Score ' + S.score + '.');
     }
     function endRun(why) {
-        S.mode = 'dead'; S.firing = false; S.best = Math.max(S.best, S.wave); M.best = Math.max(M.best || 0, S.wave); bank();
+        S.mode = 'dead'; S.firing = false; S.best = Math.max(S.best, S.wave); M.best = Math.max(M.best || 0, S.wave); checkMedals(); bank();
         const names = S.perks.map((p) => p.name).join(', ') || 'none';
         const title = why === 'base' ? 'BASE OVERRUN' : why === 'squad' ? 'SQUAD LOST' : 'GUNSHIP DOWN';
         const unit = S.gm === 'escort' ? 'mission' : 'wave';
@@ -1183,6 +1219,7 @@ export function startGame(root) {
         if (e.code === 'KeyZ') { cycleZoom(); return; }
         if (e.code === 'KeyV') { setVis(visI + 1); return; }
         if (e.code === 'KeyF') { toggleFS(); return; }
+        if (e.code === 'KeyP' || e.code === 'Escape') { togglePause(); return; }
         if (e.code === 'Equal' || e.code === 'NumpadAdd') { S.zoomTarget = clamp(S.zoomTarget * 1.2, 0.3, 3); return; }
         if (e.code === 'Minus' || e.code === 'NumpadSubtract') { S.zoomTarget = clamp(S.zoomTarget / 1.2, 0.3, 3); return; }
         if (e.code === 'KeyC') { ui.snap.onclick(); return; }
@@ -1193,6 +1230,14 @@ export function startGame(root) {
     }
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
+    function togglePause(v) {
+        if (S.mode !== 'play' && !S.paused) return;
+        S.paused = v === undefined ? !S.paused : v; S.firing = false; S.keys = {};
+        ui.pause.textContent = S.paused ? 'RESUME' : 'PAUSE';
+    }
+    ui.pause.onclick = () => togglePause();
+    document.addEventListener('visibilitychange', () => { if (document.hidden) togglePause(true); });
+    window.addEventListener('blur', () => togglePause(true));
     function toggleFS() {
         const real = document.fullscreenElement === root;
         if (real) { try { document.exitFullscreen(); } catch (_) { /* ignore */ } return; }
@@ -1877,6 +1922,12 @@ export function startGame(root) {
             if (S.wave % 5 === 0) { ctx.font = `700 ${Math.round(u * 0.035 + 6)}px ui-monospace, Menlo, monospace`; ctx.fillText('ARMORED BOSS', cx, H * 0.32 + u * 0.08); }
             ctx.globalAlpha = 1;
         }
+        if (S.toasts && S.toasts.length) {
+            if (!S.paused) { S.toasts[0].t -= 1 / 60; if (S.toasts[0].t <= 0) S.toasts.shift(); }
+            const tq = S.toasts[0];
+            if (tq) { ctx.save(); ctx.globalAlpha = Math.min(1, tq.t); ctx.fillStyle = '#ffd24a'; ctx.font = `800 ${Math.round(u * 0.03 + 8)}px ui-monospace, Menlo, monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('\u2605 ' + tq.txt, cx, H * 0.2); ctx.restore(); }
+        }
+        if (S.paused) { ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `800 ${Math.round(u * 0.08 + 10)}px ui-monospace, Menlo, monospace`; ctx.fillText('PAUSED', cx, H * 0.45); ctx.font = `700 ${Math.round(u * 0.03 + 6)}px ui-monospace, Menlo, monospace`; ctx.fillText('P / ESC OR RESUME', cx, H * 0.45 + u * 0.09); ctx.restore(); }
         ctx.restore();
         const zt = 'x' + S.zoom.toFixed(1); if (ui.zoom.textContent !== zt) ui.zoom.textContent = zt;
     }
@@ -1885,8 +1936,8 @@ export function startGame(root) {
     let last = performance.now(), raf = 0, uiT = 0, dead = false;
     function frame(now) {
         if (dead) return;
-        const dt = Math.min(0.05, (now - last) / 1000); last = now;
-        try { update(dt); render(); } catch (err) { if (!S.errLogged) { S.errLogged = true; console.error(err); } }
+        let dt = Math.min(0.05, (now - last) / 1000); last = now; if (S.slow > 0) { S.slow -= dt; dt *= 0.35; }
+        try { if (!S.paused) update(dt); else if (S.mode !== 'play') S.paused = false; render(); } catch (err) { if (!S.errLogged) { S.errLogged = true; console.error(err); } }
         uiT += dt; if (uiT > 0.08) { uiT = 0; refreshWeaponButtons(); }
         raf = requestAnimationFrame(frame);
     }
@@ -1896,7 +1947,7 @@ export function startGame(root) {
     S.cam.x = -200; S.cam.y = 120;
     raf = requestAnimationFrame(frame);
 
-    const api = { AIM, MS, dbg: (x, y) => ({ b: blocked[cellOf(x) + cellOf(y) * GN], d: S.fBase[cellOf(x) + cellOf(y) * GN], dir: stepDir(S.fBase, x, y) }), S, get world() { return world; }, newRun, nextWave, tryFire, endWave, endRun, pickScreen, PERKS, WEAPONS, step: update, render, destroy() { dead = true; cancelAnimationFrame(raf); window.removeEventListener('keydown', onKeyDown); window.removeEventListener('keyup', onKeyUp); if (ro) ro.disconnect(); } };
+    const api = { kill, get M() { return M; }, AIM, MS, dbg: (x, y) => ({ b: blocked[cellOf(x) + cellOf(y) * GN], d: S.fBase[cellOf(x) + cellOf(y) * GN], dir: stepDir(S.fBase, x, y) }), S, get world() { return world; }, newRun, nextWave, tryFire, endWave, endRun, pickScreen, PERKS, WEAPONS, step: update, render, destroy() { dead = true; cancelAnimationFrame(raf); window.removeEventListener('keydown', onKeyDown); window.removeEventListener('keyup', onKeyUp); if (ro) ro.disconnect(); } };
     root.__ag = api;
     return api;
-                                             }
+                        }
