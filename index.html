@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Guardian Angel</title>
+<meta name="description" content="Guardian Angel: a gunship roguelike. The gunship circles the base by itself. You aim the thermal camera and fire.">
+<link rel="icon" href="data:,">
+<style>
+html, body { margin: 0; height: 100%; background: #000 !important; overflow: hidden; overscroll-behavior: none; }
+#root { position: fixed; inset: 0; }
+#root .ag-stage { width: 100vw; height: 100vh; height: 100dvh; min-height: 0; border-radius: 0; }
+</style>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="root"></div>
+<script type="module">
+import { startGame } from './game.js';
+const stage = document.createElement('div');
+stage.className = 'ag-stage ag-full';
+document.getElementById('root').appendChild(stage);
+startGame(stage);
+</script>
+</body>
+</html>
