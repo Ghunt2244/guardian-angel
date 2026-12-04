@@ -122,3 +122,5 @@ body { background: var(--ds-page); }
 
 .ag-pause { position: absolute; right: auto; left: 310px; top: 114px; min-height: 32px; }
 .ag-stage.is-lobby .ag-pause { display: none; }
+
+@media (max-width: 520px) { .lb-pi small { font-size: 8px; letter-spacing: 0; } .lb-pi { width: 62px; } .lb-pi small { display: block; white-space: normal; line-height: 1.1; } .lb-top { gap: 6px; padding: 8px 10px; } .lb-logo b { letter-spacing: 2px; } }
