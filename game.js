@@ -535,7 +535,8 @@ export function startGame(root) {
         g40() { noise(0.12, 'lowpass', 1800, 0.7, 300); thump(90, 0.16, 0.6); },
         h105() { noise(0.5, 'lowpass', 900, 1.0, 120); thump(70, 0.5, 1.0); },
         missile() { noise(0.7, 'bandpass', 600, 0.5, 2400); },
-        boom(big) { noise(big ? 1.2 : 0.5, 'lowpass', big ? 700 : 1400, big ? 1.1 : 0.7, 80); thump(big ? 60 : 90, big ? 0.9 : 0.35, big ? 1 : 0.6); },
+        boom(big, v) { v = v == null ? 1 : v; noise(big ? 1.2 : 0.5, 'lowpass', big ? 700 : 1400, (big ? 1.1 : 0.7) * v, 80); thump(big ? 60 : 90, big ? 0.9 : 0.35, (big ? 1 : 0.6) * v); if (big) { setTimeout(() => { noise(1.4, 'lowpass', 260, 0.5 * v, 50); thump(38, 1.0, 0.5 * v); }, 160); } },
+        warn() { thump(520, 0.12, 0.35); setTimeout(() => thump(520, 0.12, 0.35), 160); },
         hit() { noise(0.06, 'bandpass', 3000, 0.3); },
         hurt() { noise(0.3, 'lowpass', 500, 0.7, 100); thump(55, 0.3, 0.8); },
         empty() { noise(0.03, 'highpass', 2500, 0.2); },
@@ -876,7 +877,7 @@ export function startGame(root) {
         addPart({ k: 'heat', x, y, z: 0, vz: 0, vx: 0, vy: 0, life: 4, max: 4, size: r * 1.1 });
         scorch(x, y, r * 0.8);
         S.shake = Math.max(S.shake, strong ? Math.min(14, r / 9) : Math.min(5, r / 14));
-        sfx.boom(r > 70);
+        { const dd = Math.hypot(x - S.cam.x, y - S.cam.y); sfx.boom(r > 70, clamp(1.15 - dd / 1300, 0.22, 1)); }
     }
     function destroyObj(o) {
         S.dirty = true;
@@ -1323,6 +1324,7 @@ export function startGame(root) {
         S.zoom += (S.zoomTarget - S.zoom) * Math.min(1, dt * 6);
         S.shake = Math.max(0, S.shake - dt * 14);
         S.hurt = Math.max(0, S.hurt - dt * 2);
+        { const hm = P().hullMax; S.low = S.mode === 'play' && S.health > 0 && S.health < hm * 0.3; if (S.low) { S.lowT = (S.lowT || 0) - dt; if (S.lowT <= 0) { S.lowT = 1.1; sfx.warn(); } } else S.lowT = 0; }
         S.banner = Math.max(0, S.banner - dt);
         if (S.mode === 'play') {
             let ix = (S.keys.r ? 1 : 0) - (S.keys.l ? 1 : 0) + S.stick.x, iy = (S.keys.d ? 1 : 0) - (S.keys.u ? 1 : 0) + S.stick.y;
@@ -1797,6 +1799,11 @@ export function startGame(root) {
         const gx = Math.floor(rnd() * 160), gy = Math.floor(rnd() * 160);
         for (let y = -gy; y < H; y += 160) for (let x = -gx; x < W; x += 160) ctx.drawImage(spr.grain, x, y);
         ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+        if (S.low && S.mode === 'play') {
+            const pu = 0.5 + 0.5 * Math.sin(S.t * 6), g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.7);
+            g.addColorStop(0, 'rgba(255,40,30,0)'); g.addColorStop(1, `rgba(255,40,30,${0.18 + 0.3 * pu})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+            ctx.save(); ctx.fillStyle = '#ff4a3d'; ctx.globalAlpha = 0.6 + 0.4 * pu; ctx.font = '800 ' + Math.round(Math.min(W, H) * 0.03 + 8) + 'px ui-monospace, Menlo, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('HULL CRITICAL', W / 2, H * 0.1 + 34); ctx.restore();
+        }
         if (S.hurt > 0) { ctx.fillStyle = `rgba(255,255,255,${0.25 * S.hurt})`; ctx.fillRect(0, 0, W, H); }
     }
 
@@ -1951,4 +1958,4 @@ export function startGame(root) {
     const api = { kill, get M() { return M; }, AIM, MS, dbg: (x, y) => ({ b: blocked[cellOf(x) + cellOf(y) * GN], d: S.fBase[cellOf(x) + cellOf(y) * GN], dir: stepDir(S.fBase, x, y) }), S, get world() { return world; }, newRun, nextWave, tryFire, endWave, endRun, pickScreen, PERKS, WEAPONS, step: update, render, destroy() { dead = true; cancelAnimationFrame(raf); window.removeEventListener('keydown', onKeyDown); window.removeEventListener('keyup', onKeyUp); if (ro) ro.disconnect(); } };
     root.__ag = api;
     return api;
-                }
+             }
