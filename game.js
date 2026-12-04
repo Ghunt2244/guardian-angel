@@ -105,7 +105,7 @@ const UPSHOP = [
     { id: 'vet', name: 'Veteran Start', desc: 'Start each run with a random upgrade', max: 3, cost: 800 },
     { id: 'slots', name: 'Loadout Slot', desc: 'Carry one more weapon into a run', max: 3, cost: 1500 },
 ];
-const REWARD = { sol: [6, 4], truck: [25, 15], apc: [40, 25], tank: [70, 40], aa: [15, 10], heli: [60, 35], boss: [400, 200] };
+const REWARD = { sol: [6, 4], truck: [25, 15], jeep: [30, 18], apc: [40, 25], tank: [70, 40], aa: [15, 10], heli: [60, 35], boss: [400, 200] };
 const xpNeed = (l) => 400 * l + 100 * l * l;
 const SMOOTH = [['OFF', 60], ['LOW', 16], ['MEDIUM', 9], ['HIGH', 5.5], ['HEAVY', 3.5]];
 const SENS = [['LOW', 0.75], ['NORMAL', 1], ['HIGH', 1.3], ['MAX', 1.7]];
@@ -126,6 +126,7 @@ const defMeta = () => ({ credits: 0, xp: 0, level: 1, owned: ['g25', 'g40', 'rkt
 
 const SPEC = {
     sol: { hp: 20, speed: 34, turn: 7, arrive: 16, score: 100, size: 6 },
+    jeep: { hp: 55, speed: 98, turn: 3.2, arrive: 34, score: 300, size: 12 },
     truck: { hp: 110, speed: 58, turn: 2.4, arrive: 38, score: 400, size: 16 },
     apc: { hp: 230, speed: 44, turn: 2.0, arrive: 40, score: 700, size: 20 },
     tank: { hp: 480, speed: 36, turn: 1.8, arrive: 42, score: 900, size: 22, shoot: [6, 9, 7, 11, 0.6] },
@@ -678,11 +679,12 @@ export function startGame(root) {
         let sol = Math.min(40, 6 + 2 * n);
         while (sol > 0) { const c = Math.min(sol, 4 + Math.floor(rnd() * 3)); add('sol', c, rnd() * span); sol -= c; }
         for (let i = 0; i < Math.min(8, 1 + Math.floor(n / 2)); i++) add('truck', 1, rnd() * span);
+        if (n >= 2) for (let i = 0; i < Math.min(6, Math.floor(n / 2)); i++) add('jeep', 1, rnd() * span);
         if (n >= 3) for (let i = 0; i < Math.min(6, Math.floor((n - 1) / 2)); i++) add('apc', 1, rnd() * span);
         if (n >= 2) for (let i = 0; i < Math.min(7, 1 + Math.floor(n / 2)); i++) add('aa', 1, 0);
         if (n >= 4) for (let i = 0; i < Math.min(5, Math.floor((n - 2) / 2)); i++) add('tank', 1, rnd() * span);
         if (n >= 3) for (let i = 0; i < Math.min(4, Math.floor(n / 3)); i++) add('heli', 1, 4 + rnd() * span);
-        if (n % 5 === 0) add('boss', 1, span * 0.5);
+        if (n % 5 === 0) { add('boss', 1, span * 0.5); if (n >= 15) add('boss', 1, span * 0.8); }
         }
         S.total = S.spawnQ.reduce((t, q) => t + q.count, 0);
         if (S.gm !== 'escort') { S.cam.x = 0; S.cam.y = 0; }
@@ -729,7 +731,7 @@ export function startGame(root) {
             }
         }
     }
-    const BASE_DPS = { heli: 9, sol: 2.2, truck: 5, apc: 8, tank: 14, boss: 40 };
+    const BASE_DPS = { heli: 9, sol: 2.2, truck: 5, jeep: 4, apc: 8, tank: 14, boss: 40 };
     function squadCentre() {
         let n = 0, x = 0, y = 0;
         for (const a of S.allies) if (!a.dead && !a.saved) { n++; x += a.x; y += a.y; }
@@ -1237,7 +1239,6 @@ export function startGame(root) {
     }
     ui.pause.onclick = () => togglePause();
     document.addEventListener('visibilitychange', () => { if (document.hidden) togglePause(true); });
-    window.addEventListener('blur', () => togglePause(true));
     function toggleFS() {
         const real = document.fullscreenElement === root;
         if (real) { try { document.exitFullscreen(); } catch (_) { /* ignore */ } return; }
@@ -1627,11 +1628,11 @@ export function startGame(root) {
             return;
         }
         const big = e.kind === 'boss', tk = e.kind === 'tank', apc = e.kind === 'apc';
-        const L = big ? 64 : tk ? 44 : apc ? 38 : 32, Wd = big ? 32 : tk ? 22 : apc ? 19 : 15, H = big ? 12 : tk ? 8 : apc ? 9 : 8;
+        const jp = e.kind === 'jeep', L = big ? 64 : tk ? 44 : apc ? 38 : jp ? 22 : 32, Wd = big ? 32 : tk ? 22 : apc ? 19 : jp ? 11 : 15, H = big ? 12 : tk ? 8 : apc ? 9 : 8;
         shadowBox(e.x, e.y, L, Wd, H, e.h);
         ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5; const fp = proj(e.x + Math.cos(e.h) * L * 0.4, e.y + Math.sin(e.h) * L * 0.4, 4); const gs = 26 * z * (big ? 1.6 : 1); ctx.drawImage(spr.eg, fp[0] - gs, fp[1] - gs * 0.8, gs * 2, gs * 1.6); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
         drawBox(e.x, e.y, e.h, L, Wd, 1.5, H, big ? 120 : 125);
-        if (e.kind === 'truck') {
+        if (e.kind === 'truck' || jp) {
             const cx = e.x + Math.cos(e.h) * L * 0.32, cy = e.y + Math.sin(e.h) * L * 0.32;
             drawBox(cx, cy, e.h, L * 0.34, Wd * 0.95, 1.5 + H, 4, 215);
         } else {
@@ -1950,4 +1951,4 @@ export function startGame(root) {
     const api = { kill, get M() { return M; }, AIM, MS, dbg: (x, y) => ({ b: blocked[cellOf(x) + cellOf(y) * GN], d: S.fBase[cellOf(x) + cellOf(y) * GN], dir: stepDir(S.fBase, x, y) }), S, get world() { return world; }, newRun, nextWave, tryFire, endWave, endRun, pickScreen, PERKS, WEAPONS, step: update, render, destroy() { dead = true; cancelAnimationFrame(raf); window.removeEventListener('keydown', onKeyDown); window.removeEventListener('keyup', onKeyUp); if (ro) ro.disconnect(); } };
     root.__ag = api;
     return api;
-                        }
+                }
