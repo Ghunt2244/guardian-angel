@@ -230,7 +230,7 @@ function genWorld(seed, theme) {
         g.lineWidth = 5; g.beginPath(); g.moveTo(X(x) - r * 0.35, X(y) - r * 0.45); g.lineTo(X(x) - r * 0.35, X(y) + r * 0.45); g.moveTo(X(x) + r * 0.35, X(y) - r * 0.45); g.lineTo(X(x) + r * 0.35, X(y) + r * 0.45); g.moveTo(X(x) - r * 0.35, X(y)); g.lineTo(X(x) + r * 0.35, X(y)); g.stroke();
     };
     const hazard = (x, y, w, l) => { g.save(); g.beginPath(); g.rect(X(x), X(y), w, l); g.clip(); g.strokeStyle = 'rgba(230,230,230,0.5)'; g.lineWidth = 4; for (let k = -l; k < w + l; k += 10) { g.beginPath(); g.moveTo(X(x) + k, X(y) + l); g.lineTo(X(x) + k + l, X(y)); g.stroke(); } g.restore(); };
-    const types = ['hangar', 'hangar', 'hangar', 'barracks', 'barracks', 'barracks', 'motor', 'motor', 'storage', 'storage', 'storage', 'command', 'fuel', 'fuel', 'training', 'green'];
+    const types = ['hangar', 'hangar', 'barracks', 'barracks', 'motor', 'storage', 'storage', 'command', 'fuel', 'fuel', 'training', 'green', 'radar', 'bunker', 'airstrip', 'bunker'];
     const bias = [['hangar', 'hangar', 'hangar', 'hangar'], ['barracks', 'barracks', 'barracks', 'training'], ['storage', 'storage', 'motor', 'fuel', 'fuel'], ['command', 'green', 'hangar', 'fuel']][(theme || 0) % 4];
     bias.forEach((t, k) => { types[k] = t; });
     for (let i = types.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [types[i], types[j]] = [types[j], types[i]]; }
@@ -308,6 +308,27 @@ function genWorld(seed, theme) {
             g.strokeStyle = 'rgba(230,230,230,0.35)'; g.lineWidth = 2; g.setLineDash([10, 8]); g.beginPath(); g.moveTo(cxv + 14, cyv + 220); for (let k = 1; k <= 8; k++) g.lineTo(cxv + 14 + k * 37, cyv + 220 + (k % 2 ? -26 : 26)); g.stroke(); g.setLineDash([]);
             for (let k = 0; k < 6; k++) box(x0 + 30 + k * 52, y0 + 300, 6, 3, 8, 150, 'cover');
             box(x0 + 285, y0 + 255, 60, 34, 16, 90); tower(x0 + 316, y0 + 316);
+        } else if (type === 'radar') {
+            pad(x0 + 165, y0 + 165, 322, 322, 0.08);
+            box(x0 + 165, y0 + 52, 120, 50, 26, 100); box(x0 + 40, y0 + 52, 40, 40, 16, 92);
+            for (let k = 0; k < 4; k++) { const sx = x0 + 52 + k * 76, sy = y0 + 160; g.strokeStyle = 'rgba(230,230,230,0.35)'; g.lineWidth = 2; g.beginPath(); g.arc(X(sx), X(sy), 30, 0, TAU); g.stroke(); box(sx, sy, 34, 34, 12, 112, 'silo'); box(sx, sy, 3, 3, 52 + k * 6, 190, 'mast'); }
+            box(x0 + 165, y0 + 262, 16, 16, 100, 175, 'mast'); box(x0 + 165, y0 + 262, 40, 40, 10, 100, 'silo');
+            for (let k = 0; k < 3; k++) box(x0 + 40 + k * 26, y0 + 300, 22, 10, 9, 90 + rnd() * 50, 'cont');
+            hazard(x0 + 220, y0 + 290, 90, 6); tower(x0 + 318, y0 + 18); tower(x0 + 14, y0 + 316);
+        } else if (type === 'bunker') {
+            pad(x0 + 165, y0 + 165, 322, 322, 0.06);
+            box(x0 + 165, y0 + 150, 130, 74, 14, 88, 'wall');
+            for (const [bx, by] of [[50, 50], [280, 50], [50, 280], [280, 280]]) { box(x0 + bx, y0 + by, 56, 34, 12, 90, 'wall'); sand(x0 + bx, y0 + by + (by < 150 ? 26 : -26), 60, false); }
+            line(x0 + 20, y0 + 235, x0 + 310, y0 + 235, 'rgba(0,0,0,0.5)', 6); line(x0 + 20, y0 + 235, x0 + 310, y0 + 235, 'rgba(230,230,230,0.25)', 1.5, [8, 6]);
+            sand(x0 + 100, y0 + 90, 70, false); sand(x0 + 230, y0 + 90, 70, false);
+            barrels(x0 + 150, y0 + 262, 6); tower(x0 + 165, y0 + 16);
+        } else if (type === 'airstrip') {
+            pad(x0 + 165, y0 + 165, 322, 322, 0.06); pad(x0 + 165, y0 + 215, 330, 46, 0.16);
+            line(x0 + 4, y0 + 215, x0 + 326, y0 + 215, 'rgba(235,235,235,0.55)', 3, [26, 18]); line(x0 + 4, y0 + 193, x0 + 326, y0 + 193, 'rgba(235,235,235,0.35)', 2); line(x0 + 4, y0 + 237, x0 + 326, y0 + 237, 'rgba(235,235,235,0.35)', 2);
+            box(x0 + 90, y0 + 46, 150, 56, 32, 96); box(x0 + 280, y0 + 46, 16, 16, 60, 140, 'tower');
+            for (let k = 0; k < 4; k++) objs.push({ k: 'jet', x: x0 + 40 + k * 80 + R(-8, 8), y: y0 + 120 + R(-6, 6), rot: R(-0.15, 0.15), s: 1.2, hp: 130, max: 130, dead: false });
+            for (let k = 0; k < 2; k++) box(x0 + 270, y0 + 110 + k * 24, 20, 9, 7, 110 + rnd() * 60, 'car');
+            hazard(x0 + 20, y0 + 296, 140, 6); barrels(x0 + 240, y0 + 292, 6);
         } else {
             g.fillStyle = 'rgba(255,255,255,0.04)'; g.fillRect(cxv, cyv, 330, 330);
             g.fillStyle = 'rgba(0,0,0,0.5)'; g.beginPath(); g.ellipse(cxv + 230, cyv + 100, 70, 38, 0.3, 0, TAU); g.fill();
@@ -1958,4 +1979,4 @@ export function startGame(root) {
     const api = { kill, get M() { return M; }, AIM, MS, dbg: (x, y) => ({ b: blocked[cellOf(x) + cellOf(y) * GN], d: S.fBase[cellOf(x) + cellOf(y) * GN], dir: stepDir(S.fBase, x, y) }), S, get world() { return world; }, newRun, nextWave, tryFire, endWave, endRun, pickScreen, PERKS, WEAPONS, step: update, render, destroy() { dead = true; cancelAnimationFrame(raf); window.removeEventListener('keydown', onKeyDown); window.removeEventListener('keyup', onKeyUp); if (ro) ro.disconnect(); } };
     root.__ag = api;
     return api;
-             }
+                   }
