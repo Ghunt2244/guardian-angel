@@ -119,3 +119,6 @@ body { background: var(--ds-page); }
 @media (min-width: 1000px) and (pointer: fine) { .ag-stage { height: 760px; } }
 
 .ag-stage.ag-full { height: 100vh; height: 100dvh; min-height: 360px; border-radius: 0; }
+
+.ag-pause { position: absolute; right: auto; left: 310px; top: 114px; min-height: 32px; }
+.ag-stage.is-lobby .ag-pause { display: none; }
